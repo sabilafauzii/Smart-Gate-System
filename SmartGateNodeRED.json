@@ -1,0 +1,315 @@
+[
+    {
+        "id": "9044f49d90ae66bf",
+        "type": "tab",
+        "label": "Flow 2",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "sw_manual",
+        "type": "ui_switch",
+        "z": "9044f49d90ae66bf",
+        "name": "Manual Switch",
+        "label": "MANUAL GATE CONTROL:",
+        "tooltip": "",
+        "group": "grp_main",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": true,
+        "decouple": "false",
+        "topic": "topic",
+        "topicType": "msg",
+        "style": "",
+        "onvalue": "OPEN",
+        "onvalueType": "str",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "IDLE",
+        "offvalueType": "str",
+        "officon": "",
+        "offcolor": "",
+        "animate": false,
+        "className": "",
+        "x": 160,
+        "y": 80,
+        "wires": [
+            [
+                "func_cmd"
+            ]
+        ]
+    },
+    {
+        "id": "func_cmd",
+        "type": "function",
+        "z": "9044f49d90ae66bf",
+        "name": "Format Command",
+        "func": "msg.headers = {\n    \"X-M2M-Origin\": \"S-Gate\",\n    \"X-M2M-RI\": \"12345\",\n    \"Content-Type\": \"application/json; ty=4\"\n};\n\nmsg.payload = {\n    \"m2m:cin\": {\n        \"con\": msg.payload\n    }\n};\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 370,
+        "y": 80,
+        "wires": [
+            [
+                "req_post"
+            ]
+        ]
+    },
+    {
+        "id": "req_post",
+        "type": "http request",
+        "z": "9044f49d90ae66bf",
+        "name": "POST Gate",
+        "method": "POST",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "http://localhost:7579/Mobius/smartGate/gate",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "authType": "",
+        "x": 570,
+        "y": 80,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "inject_monitor",
+        "type": "inject",
+        "z": "9044f49d90ae66bf",
+        "name": "1s Loop",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 140,
+        "y": 180,
+        "wires": [
+            [
+                "req_get"
+            ]
+        ]
+    },
+    {
+        "id": "req_get",
+        "type": "http request",
+        "z": "9044f49d90ae66bf",
+        "name": "GET RFID",
+        "method": "GET",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "http://localhost:7579/Mobius/smartGate/rfid/la",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "authType": "",
+        "headers": [
+            {
+                "keyType": "other",
+                "keyValue": "X-M2M-Origin",
+                "valueType": "other",
+                "valueValue": "S-Gate"
+            },
+            {
+                "keyType": "other",
+                "keyValue": "X-M2M-RI",
+                "valueType": "other",
+                "valueValue": "12345"
+            },
+            {
+                "keyType": "other",
+                "keyValue": "Accept",
+                "valueType": "other",
+                "valueValue": "application/json"
+            }
+        ],
+        "x": 300,
+        "y": 180,
+        "wires": [
+            [
+                "func_process"
+            ]
+        ]
+    },
+    {
+        "id": "func_process",
+        "type": "function",
+        "z": "9044f49d90ae66bf",
+        "name": "Process & Store Logs",
+        "func": "// --- YOUR CARD ID HERE --- \nvar VALID_ID = \"0xb3c35727\";\n// -------------------------\n\nvar last_ri = flow.get('simple_last_ri') || \"\";\nvar logs = flow.get('gate_full_logs') || []; // Using a persistent store\n\nif (msg.payload && msg.payload[\"m2m:cin\"]) {\n    var curr_ri = msg.payload[\"m2m:cin\"].ri;\n    var tag = msg.payload[\"m2m:cin\"].con;\n    \n    if (curr_ri !== last_ri) {\n        flow.set('simple_last_ri', curr_ri);\n        \n        var status = (tag == VALID_ID) ? \"SUCCESS\" : \"DENIED\";\n        var time = new Date().toLocaleTimeString();\n        var date = new Date().toLocaleDateString();\n        \n        // 1. Add to Full Log List (Newest First)\n        logs.unshift({ date: date, time: time, id: tag, status: status });\n        \n        // Keep max 50 records to prevent memory issues\n        if (logs.length > 50) logs.pop();\n        flow.set('gate_full_logs', logs);\n        \n        // 2. Output for Table Display (Only show top 5)\n        var table_logs = logs.slice(0, 5);\n        \n        var html = \"<table style='width:100%; text-align:center; border:1px solid #ddd;'>\";\n        html += \"<tr style='background:#eee;'><th>Time</th><th>ID</th><th>Status</th></tr>\";\n        for (var i=0; i<table_logs.length; i++) {\n            var color = table_logs[i].status == \"SUCCESS\" ? \"green\" : \"red\";\n            html += \"<tr>\";\n            html += \"<td>\" + table_logs[i].time + \"</td>\";\n            html += \"<td>\" + table_logs[i].id + \"</td>\";\n            html += \"<td style='color:\"+color+\"; font-weight:bold;'>\" + table_logs[i].status + \"</td>\";\n            html += \"</tr>\";\n        }\n        html += \"</table>\";\n        \n        // 3. Notification Logic\n        var msg_notify = {};\n        if (status == \"SUCCESS\") {\n            msg_notify.payload = \"✅ Access Granted!\";\n            msg_notify.topic = \"Success\";\n        } else {\n            msg_notify.payload = \"❌ Access Denied!\";\n            msg_notify.topic = \"Warning\";\n        }\n        \n        return [{payload: html}, msg_notify];\n    }\n}\nreturn [null, null];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 180,
+        "wires": [
+            [
+                "ui_table"
+            ],
+            [
+                "ui_toast"
+            ]
+        ]
+    },
+    {
+        "id": "ui_table",
+        "type": "ui_template",
+        "z": "9044f49d90ae66bf",
+        "group": "grp_main",
+        "name": "HTML Table",
+        "order": 2,
+        "width": "12",
+        "height": "6",
+        "format": "<div ng-bind-html=\"msg.payload\"></div>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 750,
+        "y": 160,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ui_toast",
+        "type": "ui_toast",
+        "z": "9044f49d90ae66bf",
+        "position": "top right",
+        "displayTime": "3",
+        "highlight": "",
+        "outputs": 0,
+        "topic": "",
+        "name": "Notification",
+        "x": 750,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "btn_export",
+        "type": "ui_button",
+        "z": "9044f49d90ae66bf",
+        "name": "",
+        "group": "grp_main",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "📂 DOWNLOAD LOGS (CSV)",
+        "tooltip": "",
+        "color": "white",
+        "bgcolor": "#2c3e50",
+        "icon": "fa-download",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "x": 180,
+        "y": 320,
+        "wires": [
+            [
+                "func_csv_gen"
+            ]
+        ]
+    },
+    {
+        "id": "func_csv_gen",
+        "type": "function",
+        "z": "9044f49d90ae66bf",
+        "name": "Generate CSV",
+        "func": "var logs = flow.get('gate_full_logs') || [];\n\nif (logs.length === 0) {\n    msg.payload = \"Date,Time,ID,Status\\nNo logs yet...\";\n    return msg;\n}\n\n// Create CSV Header\nvar csv = \"Date,Time,ID,Status\\n\";\n\n// Add Rows\nfor (var i = 0; i < logs.length; i++) {\n    csv += logs[i].date + \",\" + logs[i].time + \",\" + logs[i].id + \",\" + logs[i].status + \"\\n\";\n}\n\nmsg.payload = csv;\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 320,
+        "wires": [
+            [
+                "file_write_csv",
+                "ui_template_download"
+            ]
+        ]
+    },
+    {
+        "id": "file_write_csv",
+        "type": "file",
+        "z": "9044f49d90ae66bf",
+        "name": "Save to Disk",
+        "filename": "gate_logs_export.csv",
+        "appendNewline": false,
+        "createDir": false,
+        "overwriteFile": "true",
+        "encoding": "none",
+        "x": 630,
+        "y": 320,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ui_template_download",
+        "type": "ui_template",
+        "z": "9044f49d90ae66bf",
+        "group": "grp_main",
+        "name": "Auto-Download Trigger",
+        "order": 5,
+        "width": 0,
+        "height": 0,
+        "format": "<script>\n    (function(scope) {\n        scope.$watch('msg', function(msg) {\n            if (msg && msg.payload) {\n                var blob = new Blob([msg.payload], { type: 'text/csv;charset=utf-8;' });\n                var link = document.createElement(\"a\");\n                var url = URL.createObjectURL(blob);\n                link.setAttribute(\"href\", url);\n                link.setAttribute(\"download\", \"gate_logs.csv\");\n                link.style.visibility = 'hidden';\n                document.body.appendChild(link);\n                link.click();\n                document.body.removeChild(link);\n            }\n        });\n    })(scope);\n</script>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 660,
+        "y": 380,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "grp_main",
+        "type": "ui_group",
+        "name": "Gate Control & Logs",
+        "tab": "tab_dash",
+        "order": 1,
+        "disp": true,
+        "width": "12",
+        "collapse": false
+    },
+    {
+        "id": "tab_dash",
+        "type": "ui_tab",
+        "name": "Smart Gate Dashboard",
+        "icon": "dashboard",
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "2198ca57f756389e",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-dashboard": "3.6.6"
+        }
+    }
+]

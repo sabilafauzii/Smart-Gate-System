@@ -1,0 +1,237 @@
+{
+	"info": {
+		"_postman_id": "2be212dd-8856-4ed1-bd6e-7e27a3c9a03c",
+		"name": "SmartGate",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "51148319",
+		"_collection_link": "https://najihahali125-6072114.postman.co/workspace/njhli's-Workspace~82a905f4-9238-4477-8c56-ee76052587ba/collection/51148319-2be212dd-8856-4ed1-bd6e-7e27a3c9a03c?action=share&source=collection_link&creator=51148319"
+	},
+	"item": [
+		{
+			"name": "AE SmartGate",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "X-M2M-Origin",
+						"value": "S-Gate",
+						"type": "text"
+					},
+					{
+						"key": "X-M2M-RI",
+						"value": "12345",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json; ty=2",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"m2m:ae\": {\r\n    \"rn\": \"smartGate\",\r\n    \"api\": \"myGateID\",\r\n    \"rr\": true\r\n  }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://localhost:7579/Mobius",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "7579",
+					"path": [
+						"Mobius"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "CNT rfid",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json; ty=3",
+						"type": "text"
+					},
+					{
+						"key": "X-M2M-Origin",
+						"value": "S-Gate",
+						"type": "text"
+					},
+					{
+						"key": "X-M2M-RI",
+						"value": "12345",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"m2m:cnt\": {\r\n    \"rn\": \"rfid\",\r\n    \"mni\": 10\r\n  }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://localhost:7579/Mobius/smartGate",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "7579",
+					"path": [
+						"Mobius",
+						"smartGate"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "CNT gate",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json; ty=3",
+						"type": "text"
+					},
+					{
+						"key": "X-M2M-Origin",
+						"value": "S-Gate",
+						"type": "text"
+					},
+					{
+						"key": "X-M2M-RI",
+						"value": "12345",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"m2m:cnt\": {\r\n    \"rn\": \"gate\",\r\n    \"mni\": 10\r\n  }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://localhost:7579/Mobius/smartGate",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "7579",
+					"path": [
+						"Mobius",
+						"smartGate"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Sim Tag Scan",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json; ty=4",
+						"type": "text"
+					},
+					{
+						"key": "X-M2M-Origin",
+						"value": "S-Gate",
+						"type": "text"
+					},
+					{
+						"key": "X-M2M-RI",
+						"value": "12345",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"m2m:cin\": {\r\n    \"con\": \"TAG_A1B2\"\r\n  }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://localhost:7579/Mobius/smartGate/rfid",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "7579",
+					"path": [
+						"Mobius",
+						"smartGate",
+						"rfid"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Sim Gate (output)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "X-M2M-Origin",
+						"value": "S-Gate",
+						"type": "text"
+					},
+					{
+						"key": "X-M2M-RI",
+						"value": "12345",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json; ty=4",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"m2m:cin\": {\r\n    \"con\": \"OPEN\"\r\n  }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://localhost:7579/Mobius/smartGate/gate",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "7579",
+					"path": [
+						"Mobius",
+						"smartGate",
+						"gate"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}
